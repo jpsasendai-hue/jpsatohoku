@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>東北地方 JPSAイベント管理 - Google Sites対応版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* =========================================
+           ベース・タイポグラフィ
+           ========================================= */
+        :root {
+            --brand-navy: #0f2b52;
+            --brand-blue: #1d4ed8;
+            --brand-gold: #c8a24a;
+            --ink: #1e293b;
+        }
+
+        body {
+            background-color: #eef2f7 !important;
+            background-attachment: fixed !important;
+            position: relative;
+            font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", Meiryo, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 画面いっぱいに広がる荒波背景 */
+        .bg-watermark {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: -10;
+            pointer-events: none;
+            overflow: hidden;
+            opacity: 0.30;
+        }
+
+        /* カード共通のガラス質感 */
+        .glass {
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(14px) saturate(150%);
+            -webkit-backdrop-filter: blur(14px) saturate(150%);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 10px 30px -12px rgba(15, 43, 82, 0.28),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        }
+
+        .map-path {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
+            cursor: pointer;
+            transform-origin: center;
+        }
+        .map-path:hover {
+            filter: brightness(1.08) drop-shadow(0 4px 10px rgba(0,0,0,0.3));
+        }
+        .map-path.active {
+            filter: brightness(1.12) drop-shadow(0 6px 14px rgba(0,0,0,0.4));
+        }
+
+        /* ボタンの光沢アニメ */
+        .btn-shine {
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-shine::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -120%;
+            width: 60%; height: 100%;
+            background: linear-gradient(120deg, transparent, rgba(255,255,255,0.45), transparent);
+            transform: skewX(-20deg);
+            transition: left 0.6s ease;
+        }
+        .btn-shine:hover::after { left: 140%; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-up { animation: fadeUp 0.4s ease both; }
+
+        /* =========================================
+           印刷用スタイル（A4横固定）
+           ========================================= */
+        @media screen {
+            .print-area { display: none !important; }
+        }
+
+        @media print {
+            @page { size: A4 landscape; margin: 6mm 10mm; }
+            body {
+                margin: 0; padding: 0;
+                background-color: #f8fafc !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .bg-watermark { display: block !important; opacity: 0.18 !important; }
+            .web-area { display: none !important; }
+            .print-area {
+                display: flex !important;
+                flex-direction: column;
+                height: 98vh; width: 100%;
+                box-sizing: border-box;
+                justify-content: space-between;
+                background: transparent;
+            }
+            .print-title {
+                text-align: center;
+                font-size: 24pt; font-weight: 800;
+                margin-bottom: 2px;
+                color: #0f2b52;
+                border-bottom: 3px double #0f2b52;
+                padding-bottom: 2px;
+                letter-spacing: 0.04em;
+            }
+            .print-sub-header {
+                text-align: center;
+                font-size: 15pt; font-weight: bold;
+                color: #334155;
+                margin-top: 4px; margin-bottom: 6px;
+                min-height: 24px;
+            }
+            .print-main-layout {
+                display: grid;
+                grid-template-columns: 1fr 420px 1fr;
+                gap: 0px;
+                flex-grow: 1;
+                height: 500px;
+                align-items: stretch;
+            }
+            .print-side-column {
+                display: flex; flex-direction: column;
+                height: 100%; justify-content: space-between;
+            }
+            .print-pref-card {
+                border-left: 8px solid #ccc;
+                border-top: 1px solid #cbd5e1;
+                border-right: 1px solid #cbd5e1;
+                border-bottom: 1px solid #cbd5e1;
+                border-radius: 6px;
+                padding: 8px 12px;
+                background-color: rgba(255, 255, 255, 0.95);
+                display: flex; flex-direction: column;
+                height: 150px; box-sizing: border-box;
+                justify-content: flex-start;
+                backdrop-filter: blur(4px);
+            }
+            .print-pref-card h3 {
+                margin: 0 0 4px 0;
+                font-size: 12pt; font-weight: bold;
+                color: #1e293b;
+                display: flex; justify-content: space-between; align-items: center;
+                border-bottom: 1px solid #e2e8f0;
+                padding-bottom: 2px;
+            }
+            .print-pref-card .count-badge {
+                font-size: 8pt; background: #e2e8f0;
+                padding: 1px 6px; border-radius: 9999px; color: #475569;
+            }
+            .print-pref-card ul {
+                margin: 0; padding-left: 0;
+                font-size: 10pt; color: #334155;
+                line-height: 1.3; overflow: hidden;
+            }
+            .print-pref-card ul li {
+                margin-bottom: 3px; padding-left: 12px; position: relative;
+            }
+            .print-pref-card ul li::before {
+                content: "・"; position: absolute; left: 0;
+            }
+            .print-card-青森 { border-left-color: #3b82f6; background-color: rgba(239, 246, 255, 0.9); }
+            .print-card-秋田 { border-left-color: #10b981; background-color: rgba(236, 253, 245, 0.9); }
+            .print-card-岩手 { border-left-color: #ec4899; background-color: rgba(253, 242, 248, 0.9); }
+            .print-card-山形 { border-left-color: #eab308; background-color: rgba(254, 252, 232, 0.9); }
+            .print-card-宮城 { border-left-color: #8b5cf6; background-color: rgba(245, 243, 255, 0.9); }
+            .print-card-福島 { border-left-color: #f97316; background-color: rgba(255, 247, 237, 0.9); }
+            .print-map-container {
+                display: flex; justify-content: center; align-items: center;
+                background: transparent; height: 100%; width: 100%; box-sizing: border-box;
+            }
+            .print-footer {
+                text-align: right; font-size: 8pt; color: #64748b;
+                margin-top: 6px; border-top: 1px solid #e2e8f0; padding-top: 4px;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen">
+
+    <!-- =========================================
+         荒波背景SVG（洗練版：グラデ・光沢を強化）
+         ========================================= -->
+    <div class="bg-watermark">
+        <svg class="w-full h-full" viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            <defs>
+                <linearGradient id="stormyOcean" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#0b132b" />
+                    <stop offset="30%" stop-color="#1c2541" />
+                    <stop offset="65%" stop-color="#1d3557" />
+                    <stop offset="100%" stop-color="#457b9d" />
+                </linearGradient>
+                <radialGradient id="oceanGlow" cx="30%" cy="40%" r="70%">
+                    <stop offset="0%" stop-color="#4cc9f0" stop-opacity="0.25" />
+                    <stop offset="100%" stop-color="#4cc9f0" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="rockGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#475569" />
+                    <stop offset="45%" stop-color="#1e293b" />
+                    <stop offset="100%" stop-color="#0f172a" />
+                </linearGradient>
+                <filter id="mistBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="15" /></filter>
+                <filter id="foamBlur" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="6" /></filter>
+            </defs>
+
+            <rect width="1200" height="800" fill="url(#stormyOcean)" />
+            <rect width="1200" height="800" fill="url(#oceanGlow)" />
+
+            <path d="M 400,-10 C 700,200 900,450 1210,500 L 1210,0 L 400,-10 Z" fill="#1d3557" opacity="0.6" />
+            <path d="M 0,150 C 300,100 500,400 900,200 C 1050,120 1200,300 1210,400 L 1210,0 L 0,0 Z" fill="#0d9488" opacity="0.22" />
+            <path d="M 0,150 C 300,100 500,400 900,200 C 1050,120 1200,300 1210,400 L 1210,0 L 0,0 Z" fill="#38bdf8" opacity="0.32" />
+
+            <path d="M 50,-10 C 300,250 600,150 900,350 C 1050,450 1150,300 1210,320" stroke="#f1faee" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.4" filter="url(#foamBlur)" />
+            <path d="M 0,150 C 300,100 500,400 900,200 C 1050,120 1200,300 1210,400 L 1210,0 L 0,0 Z" fill="#ffffff" opacity="0.1" filter="url(#foamBlur)" />
+
+            <g id="foreground-rocks">
+                <path d="M -50,850 L 220,440 Q 300,470 280,600 Q 340,680 250,850 Z" fill="url(#rockGrad)" stroke="#0f172a" stroke-width="4" />
+                <path d="M 150,850 L 390,500 Q 460,540 430,630 Q 500,700 370,850 Z" fill="url(#rockGrad)" stroke="#0f172a" stroke-width="4" />
+                <path d="M 350,850 L 500,660 Q 540,690 520,740 L 450,850 Z" fill="url(#rockGrad)" stroke="#0f172a" stroke-width="3" />
+                <path d="M 200,460 L 80,630 M 360,520 L 280,660 M 470,680 L 410,760" stroke="#64748b" stroke-width="3" stroke-linecap="round" opacity="0.6" />
+                <path d="M 215,450 L 180,510 M 385,510 L 340,580" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" opacity="0.8" />
+            </g>
+
+            <path d="M 120,650 C 180,400 380,360 480,460 C 420,630 350,735 200,850 Z" fill="#ffffff" opacity="0.8" filter="url(#foamBlur)" />
+            <path d="M 280,720 C 330,530 470,480 540,570 C 490,700 440,790 330,850 Z" fill="#e2e8f0" opacity="0.75" filter="url(#foamBlur)" />
+
+            <ellipse cx="260" cy="460" rx="120" ry="170" fill="#ffffff" opacity="0.38" filter="url(#mistBlur)" transform="rotate(-15, 260, 460)" />
+            <ellipse cx="420" cy="540" rx="90" ry="140" fill="#f1faee" opacity="0.33" filter="url(#mistBlur)" transform="rotate(10, 420, 540)" />
+
+            <g fill="#ffffff">
+                <circle cx="210" cy="400" r="18" opacity="0.95" />
+                <circle cx="180" cy="370" r="12" opacity="0.85" />
+                <circle cx="240" cy="380" r="14" opacity="0.9" />
+                <circle cx="260" cy="330" r="8" opacity="0.95" />
+                <circle cx="150" cy="420" r="15" opacity="0.75" />
+                <circle cx="380" cy="460" r="22" opacity="0.95" />
+                <circle cx="340" cy="440" r="16" opacity="0.9" />
+                <circle cx="420" cy="450" r="14" opacity="0.85" />
+                <circle cx="400" cy="390" r="10" fill="#e2e8f0" opacity="0.95" />
+                <circle cx="440" cy="400" r="7" fill="#ffffff" opacity="0.95" />
+                <g opacity="0.9">
+                    <circle cx="190" cy="300" r="4.5" /> <circle cx="215" cy="275" r="3" />
+                    <circle cx="230" cy="320" r="5" /> <circle cx="160" cy="340" r="4" />
+                    <circle cx="275" cy="285" r="3.5" /> <circle cx="290" cy="250" r="2" />
+                    <circle cx="130" cy="380" r="5" /> <circle cx="110" cy="350" r="3" />
+                    <circle cx="330" cy="360" r="5.5" /> <circle cx="360" cy="330" r="4" />
+                    <circle cx="385" cy="370" r="6" /> <circle cx="415" cy="320" r="3" />
+                    <circle cx="450" cy="365" r="4.5" /> <circle cx="480" cy="395" r="3" />
+                    <circle cx="460" cy="430" r="5" /> <circle cx="500" cy="460" r="4" />
+                    <circle cx="520" cy="500" r="6" /> <circle cx="540" cy="530" r="3" />
+                    <circle cx="90" cy="470" r="4" /> <circle cx="75" cy="510" r="3.5" />
+                    <circle cx="60" cy="560" r="5" /> <circle cx="45" cy="610" r="3" />
+                    <circle cx="300" cy="490" r="4.5" /> <circle cx="320" cy="540" r="4" />
+                    <circle cx="335" cy="590" r="3.5" /> <circle cx="350" cy="640" r="3" />
+                </g>
+                <g fill="#cbd5e1" opacity="0.55" filter="url(#foamBlur)">
+                    <circle cx="130" cy="590" r="25" />
+                    <circle cx="190" cy="540" r="20" />
+                    <circle cx="320" cy="630" r="30" />
+                    <circle cx="450" cy="680" r="25" />
+                </g>
+            </g>
+        </svg>
+    </div>
+
+    <!-- =========================================
+         入力面（Web表示エリア）
+         ========================================= -->
+    <div class="web-area max-w-6xl mx-auto p-4 sm:p-6 min-h-screen flex flex-col">
+        <header class="mb-6 mt-2 text-center fade-up">
+            <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full text-xs font-bold tracking-widest text-blue-800 bg-white/70 border border-blue-100 mb-3 shadow-sm">
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span>
+                TOHOKU EVENT SCHEDULE SYSTEM
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-black tracking-tight" style="color:var(--brand-navy)">東北地方 イベントスケジュール管理</h1>
+            <p class="text-slate-500 mt-2 text-sm sm:text-base">直感的な入力 ＆ カレンダー・QRコード・白地図 自動連動</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
+            <!-- 入力エリア -->
+            <div class="lg:col-span-5 flex flex-col gap-4">
+                <div class="glass p-5 rounded-2xl fade-up">
+                    <h2 class="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+                        <span class="text-blue-500 text-lg">⚙️</span> 全体印刷設定
+                    </h2>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">印刷用サブタイトル <span class="text-xs text-slate-400 font-normal">（『』で囲んで表示）</span></label>
+                    <input type="text" id="subtitle-input" placeholder="例: 2026年度 JPSA東北大会" class="bg-white/70 border border-slate-300 text-slate-900 text-sm font-semibold rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 block w-full p-3 transition-all">
+                </div>
+
+                <div class="glass p-6 rounded-2xl fade-up">
+                    <h2 class="text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <span class="flex h-3.5 w-3.5 relative">
+                          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                          <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-blue-600"></span>
+                        </span>
+                        イベント登録フォーム
+                    </h2>
+                    <form id="event-form" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">対象の県</label>
+                                <select id="pref-select" class="bg-white/70 border border-slate-300 text-slate-900 text-base font-bold rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 block w-full p-3 transition-all" required>
+                                    <option value="青森">青森県</option>
+                                    <option value="岩手">岩手県</option>
+                                    <option value="秋田">秋田県</option>
+                                    <option value="宮城">宮城県</option>
+                                    <option value="山形">山形県</option>
+                                    <option value="福島">福島県</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">開催日 <span class="text-red-500">*</span></label>
+                                <input type="date" id="event-date" class="bg-white/70 border border-slate-300 text-slate-900 text-base font-bold rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 block w-full p-3 transition-all" required>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">イベント名 <span class="text-red-500">*</span></label>
+                            <input type="text" id="event-name" placeholder="例: 東北サーフィン選手権大会" class="bg-white/70 border border-slate-300 text-slate-900 text-base rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 block w-full p-3 transition-all" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">詳細URL <span class="text-xs text-slate-400 font-normal">（任意・QR自動生成）</span></label>
+                            <input type="url" id="event-url" placeholder="https://..." class="bg-white/70 border border-slate-300 text-slate-900 text-sm rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 block w-full p-3 transition-all">
+                        </div>
+                        <div class="flex items-center pt-2 bg-amber-50/60 p-3 rounded-xl border border-amber-200 select-none">
+                            <input id="event-important" type="checkbox" class="w-5 h-5 text-amber-500 bg-slate-100 border-slate-300 rounded focus:ring-amber-500 focus:ring-2 cursor-pointer transition-all">
+                            <label for="event-important" class="ml-2.5 text-sm font-black text-slate-800 cursor-pointer flex items-center gap-1">
+                                <span class="text-amber-500 text-base">★</span> 重要（強調表示）として登録
+                            </label>
+                        </div>
+                        <button type="submit" class="btn-shine w-full text-white font-black rounded-xl text-base px-5 py-3.5 transition-all shadow-lg" style="background:linear-gradient(135deg,#1d4ed8,#0f2b52)">
+                            ＋ イベントをリストに追加する
+                        </button>
+                    </form>
+                </div>
+
+                <div class="rounded-2xl shadow-inner text-sm leading-relaxed p-5" style="background:linear-gradient(135deg,#0f2b52,#1e293b);color:#cbd5e1">
+                    <h3 class="font-bold text-white mb-2 flex items-center gap-1.5">
+                        <span class="text-emerald-400">💡</span> Googleサイトでのポイント
+                    </h3>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li>外部ホスティング＋URL埋め込みで安定動作します。</li>
+                        <li>下の<strong class="text-white">「印刷用ページを別ウインドウで開く」</strong>からA4印刷・PDF出力が可能です。</li>
+                        <li>データはブラウザ内に一時保管されます。</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 3D白地図（洗練版） -->
+            <div class="lg:col-span-7 glass p-5 rounded-2xl flex flex-col items-center justify-center fade-up">
+                <div class="w-full text-center mb-3">
+                    <span class="text-xs font-bold tracking-widest text-slate-400 uppercase">Geographical 3D Tohoku Map</span>
+                    <h3 class="text-base font-bold text-slate-700">クリックで県を選択できます</h3>
+                </div>
+                <svg id="web-interactive-map" class="w-full max-w-[380px] h-auto transition-all duration-300" viewBox="0 0 420 560" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <filter id="map-3d-shadow" x="-40%" y="-40%" width="180%" height="180%">
+                            <feDropShadow dx="10" dy="20" stdDeviation="9" flood-color="#0b132b" flood-opacity="0.45" />
+                        </filter>
+                        <!-- 各県の立体グラデーション -->
+                        <linearGradient id="g-青森" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+                        <linearGradient id="g-秋田" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient>
+                        <linearGradient id="g-岩手" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f472b6"/><stop offset="1" stop-color="#db2777"/></linearGradient>
+                        <linearGradient id="g-山形" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset="1" stop-color="#ca8a04"/></linearGradient>
+                        <linearGradient id="g-宮城" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
+                        <linearGradient id="g-福島" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#ea580c"/></linearGradient>
+                        <!-- 上面の光沢 -->
+                        <linearGradient id="topGloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.5"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0.05"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+                    </defs>
+                    <g id="map-prefectures-group" filter="url(#map-3d-shadow)" transform="translate(185, 280) rotate(7.5) skewX(-12.5) scale(1.15, 0.86) translate(-185, -280)">
+                        <g id="map-prefectures" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">
+                            <path id="path-青森" class="map-path" fill="url(#g-青森)" d="M 110,145 L 110,55 L 260,55 L 260,145 Z" />
+                            <path id="path-秋田" class="map-path" fill="url(#g-秋田)" d="M 110,145 L 185,145 L 185,300 L 110,300 Z" />
+                            <path id="path-岩手" class="map-path" fill="url(#g-岩手)" d="M 185,145 L 260,145 L 260,300 L 185,300 Z" />
+                            <path id="path-山形" class="map-path" fill="url(#g-山形)" d="M 110,300 L 185,300 L 185,420 L 110,420 Z" />
+                            <path id="path-宮城" class="map-path" fill="url(#g-宮城)" d="M 185,300 L 260,300 L 260,420 L 185,420 Z" />
+                            <path id="path-福島" class="map-path" fill="url(#g-福島)" d="M 110,420 L 260,420 L 260,520 L 110,520 Z" />
+                        </g>
+                        <!-- 光沢オーバーレイ -->
+                        <g stroke="none" style="pointer-events:none">
+                            <path fill="url(#topGloss)" d="M 110,145 L 110,55 L 260,55 L 260,145 Z" />
+                            <path fill="url(#topGloss)" d="M 110,145 L 185,145 L 185,300 L 110,300 Z" />
+                            <path fill="url(#topGloss)" d="M 185,145 L 260,145 L 260,300 L 185,300 Z" />
+                            <path fill="url(#topGloss)" d="M 110,300 L 185,300 L 185,420 L 110,420 Z" />
+                            <path fill="url(#topGloss)" d="M 185,300 L 260,300 L 260,420 L 185,420 Z" />
+                            <path fill="url(#topGloss)" d="M 110,420 L 260,420 L 260,520 L 110,520 Z" />
+                        </g>
+                        <g fill="#ffffff" font-family="Hiragino Sans, sans-serif" font-weight="900" font-size="14" text-anchor="middle" style="pointer-events:none; paint-order:stroke; stroke:rgba(15,43,82,0.3); stroke-width:2px">
+                            <text x="185" y="105">青森</text>
+                            <text x="147.5" y="227.5">秋田</text>
+                            <text x="222.5" y="227.5">岩手</text>
+                            <text x="147.5" y="365">山形</text>
+                            <text x="222.5" y="365">宮城</text>
+                            <text x="185" y="475">福島</text>
+                        </g>
+                    </g>
+                </svg>
+            </div>
+        </div>
+
+        <!-- イベントリスト -->
+        <div class="glass p-6 rounded-2xl flex-grow fade-up">
+            <div class="flex flex-col sm:flex-row justify-between items-center mb-6 pb-4 border-b border-slate-200/70 gap-4">
+                <h2 class="text-xl font-bold text-slate-900">登録済みイベント一覧</h2>
+                <button id="print-btn" class="btn-shine text-white font-bold rounded-xl text-base px-6 py-3.5 transition-all flex items-center justify-center gap-2 shadow-lg w-full sm:w-auto" style="background:linear-gradient(135deg,#059669,#0d9488)">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                    </svg>
+                    <span>印刷用ページを別ウインドウで開く</span>
+                </button>
+            </div>
+            <div id="web-event-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </div>
+    </div>
+
+    <!-- =========================================
+         印刷用テンプレート
+         ========================================= -->
+    <div id="print-template" class="hidden">
+        <div class="print-area">
+            <div class="print-title">東北地方 イベント開催スケジュール</div>
+            <div class="print-sub-header" id="print-sub-header-val"></div>
+            <div class="print-main-layout">
+                <div class="print-side-column">
+                    <div class="print-pref-card print-card-青森"><h3>青森県 <span class="count-badge" id="count-青森">0件</span></h3><ul id="print-青森"></ul></div>
+                    <div class="print-pref-card print-card-秋田"><h3>秋田県 <span class="count-badge" id="count-秋田">0件</span></h3><ul id="print-秋田"></ul></div>
+                    <div class="print-pref-card print-card-山形"><h3>山形県 <span class="count-badge" id="count-山形">0件</span></h3><ul id="print-山形"></ul></div>
+                </div>
+                <div class="print-map-container">
+                    <svg class="w-full h-full" viewBox="0 0 420 520" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+                        <defs>
+                            <filter id="print-map-3d-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                                <feDropShadow dx="6" dy="12" stdDeviation="5" flood-color="#0b132b" flood-opacity="0.45" />
+                            </filter>
+                        </defs>
+                        <g id="print-map-prefectures-group" filter="url(#print-map-3d-shadow)" transform="translate(185, 270) rotate(7.5) skewX(-12.5) scale(1.15, 0.86) translate(-185, -270)">
+                            <g stroke="#1e293b" stroke-width="1.5" stroke-linejoin="round">
+                                <path d="M 110,145 L 110,55 L 260,55 L 260,145 Z" fill="#dbeafe" />
+                                <path d="M 110,145 L 185,145 L 185,300 L 110,300 Z" fill="#d1fae5" />
+                                <path d="M 185,145 L 260,145 L 260,300 L 185,300 Z" fill="#fce7f3" />
+                                <path d="M 110,300 L 185,300 L 185,420 L 110,420 Z" fill="#fef9c3" />
+                                <path d="M 185,300 L 260,300 L 260,420 L 185,420 Z" fill="#f5f3ff" />
+                                <path d="M 110,420 L 260,420 L 260,520 L 110,520 Z" fill="#ffedd5" />
+                            </g>
+                            <g fill="#1e293b" font-family="Hiragino Sans, sans-serif" font-weight="bold" font-size="12" text-anchor="middle">
+                                <text x="185" y="105">青森</text>
+                                <text x="147.5" y="227.5">秋田</text>
+                                <text x="222.5" y="227.5">岩手</text>
+                                <text x="147.5" y="365">山形</text>
+                                <text x="222.5" y="365">宮城</text>
+                                <text x="185" y="475">福島</text>
+                            </g>
+                        </g>
+                        <g stroke-width="2" stroke-dasharray="4,3" fill="none">
+                            <line x1="150.7" y1="118.0" x2="0" y2="77.5" stroke="#3b82f6" />
+                            <line x1="113.8" y1="219.4" x2="0" y2="260" stroke="#10b981" />
+                            <line x1="72.4" y1="333.2" x2="0" y2="442.5" stroke="#ca8a04" />
+                            <line x1="284.8" y1="241.9" x2="420" y2="77.5" stroke="#ec4899" />
+                            <line x1="243.4" y1="355.8" x2="420" y2="260" stroke="#8b5cf6" />
+                            <line x1="210.3" y1="446.8" x2="420" y2="442.5" stroke="#f97316" />
+                        </g>
+                        <g>
+                            <circle cx="150.7" cy="118.0" r="3.5" fill="#1e293b" />
+                            <circle cx="113.8" cy="219.4" r="3.5" fill="#1e293b" />
+                            <circle cx="284.8" cy="241.9" r="3.5" fill="#1e293b" />
+                            <circle cx="72.4" cy="333.2" r="3.5" fill="#1e293b" />
+                            <circle cx="243.4" cy="355.8" r="3.5" fill="#1e293b" />
+                            <circle cx="210.3" cy="446.8" r="3.5" fill="#1e293b" />
+                            <circle cx="0" cy="77.5" r="5" fill="#2563eb" />
+                            <circle cx="0" cy="260" r="5" fill="#059669" />
+                            <circle cx="0" cy="442.5" r="5" fill="#ca8a04" />
+                            <circle cx="420" cy="77.5" r="5" fill="#db2777" />
+                            <circle cx="420" cy="260" r="5" fill="#7c3aed" />
+                            <circle cx="420" cy="442.5" r="5" fill="#ea580c" />
+                        </g>
+                    </svg>
+                </div>
+                <div class="print-side-column">
+                    <div class="print-pref-card print-card-岩手"><h3>岩手県 <span class="count-badge" id="count-岩手">0件</span></h3><ul id="print-岩手"></ul></div>
+                    <div class="print-pref-card print-card-宮城"><h3>宮城県 <span class="count-badge" id="count-宮城">0件</span></h3><ul id="print-宮城"></ul></div>
+                    <div class="print-pref-card print-card-福島"><h3>福島県 <span class="count-badge" id="count-福島">0件</span></h3><ul id="print-福島"></ul></div>
+                </div>
+            </div>
+            <div class="print-footer">※この印刷面は入力画面のイベントと自動連動しています。 | 東北地方イベントスケジュールカレンダー</div>
+        </div>
+    </div>
+
+    <!-- =========================================
+         JavaScript
+         ========================================= -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const prefs = ['青森', '岩手', '秋田', '宮城', '山形', '福島'];
+            let events = [];
+            let currentSubtitle = '';
+
+            try {
+                events = JSON.parse(localStorage.getItem('jpsa_events')) || [];
+                currentSubtitle = localStorage.getItem('jpsa_print_subtitle') || '';
+            } catch (e) {
+                console.warn("LocalStorage制限のためセッションメモリを使用します。", e);
+            }
+
+            function saveEvents() {
+                try { localStorage.setItem('jpsa_events', JSON.stringify(events)); }
+                catch (e) { console.warn("保存できません（サンドボックス制限）。", e); }
+            }
+
+            // XSS対策：ユーザー入力をエスケープ
+            function escapeHTML(str) {
+                if (str == null) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            }
+
+            function formatDateLabel(dateStr) {
+                if (!dateStr) return '未定';
+                const d = new Date(dateStr);
+                if (isNaN(d.getTime())) return '未定';
+                return `${d.getMonth() + 1}/${d.getDate()}`;
+            }
+
+            function render() {
+                renderWebList();
+                updateMapSelection();
+            }
+
+            function renderWebList() {
+                const container = document.getElementById('web-event-list');
+                container.innerHTML = '';
+                let hasEvents = false;
+                const borderColors = {
+                    '青森': 'border-l-blue-500', '岩手': 'border-l-pink-500',
+                    '秋田': 'border-l-emerald-500', '宮城': 'border-l-purple-500',
+                    '山形': 'border-l-yellow-500', '福島': 'border-l-orange-500'
+                };
+                const bgColors = {
+                    '青森': 'bg-blue-50/50', '岩手': 'bg-pink-50/50',
+                    '秋田': 'bg-emerald-50/50', '宮城': 'bg-purple-50/50',
+                    '山形': 'bg-yellow-50/50', '福島': 'bg-orange-50/50'
+                };
+
+                prefs.forEach(pref => {
+                    const prefEvents = events.filter(e => e.pref === pref)
+                        .sort((a, b) => {
+                            const dateA = a.date ? new Date(a.date).getTime() : Infinity;
+                            const dateB = b.date ? new Date(b.date).getTime() : Infinity;
+                            return dateA - dateB;
+                        });
+                    if (prefEvents.length === 0) return;
+                    hasEvents = true;
+
+                    const prefDiv = document.createElement('div');
+                    prefDiv.className = `fade-up bg-white/90 border-y border-r border-slate-200 border-l-8 ${borderColors[pref]} ${bgColors[pref]} rounded-2xl p-4 shadow-sm flex flex-col`;
+                    const prefTitle = document.createElement('h3');
+                    prefTitle.className = 'text-lg font-bold pb-2 mb-3 text-slate-800 border-b border-slate-100 flex justify-between items-center';
+                    prefTitle.innerHTML = `<span>${pref}県</span> <span class="bg-white/80 text-slate-700 text-xs font-bold px-2.5 py-1 rounded-full border">${prefEvents.length}件</span>`;
+                    prefDiv.appendChild(prefTitle);
+
+                    const ul = document.createElement('ul');
+                    ul.className = 'space-y-2 flex-grow';
+                    prefEvents.forEach(ev => {
+                        const li = document.createElement('li');
+                        li.className = ev.important
+                            ? 'flex justify-between items-center bg-amber-50/90 border-2 border-amber-300 p-2 rounded-xl shadow-sm hover:shadow transition-all'
+                            : 'flex justify-between items-center bg-white border border-slate-200 p-2 rounded-xl shadow-sm hover:shadow transition-all';
+                        const textWrap = document.createElement('div');
+                        textWrap.className = 'flex items-center gap-2 overflow-hidden';
+                        const dateBadge = `<span class="bg-slate-100 border text-slate-600 text-xs font-bold px-2 py-0.5 rounded shrink-0">${formatDateLabel(ev.date)}</span>`;
+                        const safeName = escapeHTML(ev.name);
+                        const nameHtml = ev.important
+                            ? `<span class="text-amber-500 font-bold shrink-0">★</span><strong class="text-slate-900 font-extrabold text-sm sm:text-base truncate">${safeName}</strong>`
+                            : `<span class="text-slate-700 font-semibold text-sm sm:text-base truncate">${safeName}</span>`;
+                        let qrHtml = '';
+                        if (ev.url) {
+                            qrHtml = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=60x60&data=${encodeURIComponent(ev.url)}" class="w-8 h-8 rounded-md border border-slate-200 shadow-sm shrink-0" alt="QR" loading="lazy">`;
+                        }
+                        textWrap.innerHTML = `${dateBadge} ${nameHtml} ${qrHtml}`;
+                        const btn = document.createElement('button');
+                        btn.textContent = '削除';
+                        btn.className = 'text-red-500 hover:text-white border border-red-200 hover:bg-red-500 hover:border-red-500 font-bold rounded-lg text-xs px-2.5 py-1 transition-all shrink-0 ml-auto';
+                        btn.onclick = () => deleteEvent(ev.id);
+                        li.appendChild(textWrap);
+                        li.appendChild(btn);
+                        ul.appendChild(li);
+                    });
+                    prefDiv.appendChild(ul);
+                    container.appendChild(prefDiv);
+                });
+
+                if (!hasEvents) {
+                    container.innerHTML = `
+                        <div class="col-span-full text-slate-400 text-center py-16 bg-white/60 rounded-2xl border-2 border-dashed border-slate-200">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-slate-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            まだイベントが登録されていません。<br>上のフォーム、または右の地図をクリックして追加してください。
+                        </div>`;
+                }
+            }
+
+            window.deleteEvent = function(id) {
+                if (confirm('このイベントを削除しますか？')) {
+                    events = events.filter(ev => ev.id !== id);
+                    saveEvents();
+                    render();
+                }
+            };
+
+            const selectEl = document.getElementById('pref-select');
+            const paths = document.querySelectorAll('.map-path');
+
+            function updateMapSelection() {
+                const selectedPref = selectEl.value;
+                paths.forEach(path => {
+                    path.classList.toggle('active', path.id === `path-${selectedPref}`);
+                });
+            }
+
+            paths.forEach(path => {
+                path.addEventListener('click', () => {
+                    selectEl.value = path.id.replace('path-', '');
+                    updateMapSelection();
+                });
+            });
+            selectEl.addEventListener('change', updateMapSelection);
+
+            document.getElementById('event-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const nameInput = document.getElementById('event-name');
+                const dateInput = document.getElementById('event-date');
+                const urlInput = document.getElementById('event-url');
+                const importantInput = document.getElementById('event-important');
+                const name = nameInput.value.trim();
+                const date = dateInput.value;
+                if (!name || !date) return;
+                events.push({
+                    id: Date.now(), pref: selectEl.value, name, date,
+                    important: importantInput.checked, url: urlInput.value.trim()
+                });
+                saveEvents();
+                render();
+                nameInput.value = ''; dateInput.value = '';
+                urlInput.value = ''; importantInput.checked = false;
+                nameInput.focus();
+            });
+
+            const subtitleInput = document.getElementById('subtitle-input');
+            subtitleInput.value = currentSubtitle;
+            subtitleInput.addEventListener('input', (e) => {
+                currentSubtitle = e.target.value;
+                try { localStorage.setItem('jpsa_print_subtitle', currentSubtitle); } catch (err) {}
+            });
+
+            // 別ウィンドウ印刷
+            document.getElementById('print-btn').addEventListener('click', () => {
+                const printWin = window.open('', '_blank');
+                if (!printWin) {
+                    alert('ポップアップがブロックされています。\nブラウザ設定でポップアップを許可してください。');
+                    return;
+                }
+                const headHTML = document.head.innerHTML;
+                const watermarkHTML = document.querySelector('.bg-watermark').outerHTML;
+                const printAreaHTML = document.getElementById('print-template').innerHTML;
+
+                printWin.document.open();
+                printWin.document.write(`
+                    <!DOCTYPE html><html lang="ja"><head>${headHTML}
+                    <style>
+                        body { background-color:#f8fafc !important; margin:0; padding:0; }
+                        .bg-watermark { display:block !important; opacity:0.16 !important; }
+                        .print-area { display:flex !important; flex-direction:column; height:95vh; width:100%; box-sizing:border-box; justify-content:space-between; padding:20px; }
+                        @media print {
+                            @page { size:A4 landscape; margin:6mm 10mm; }
+                            body { margin:0; padding:0; }
+                            .print-area { height:98vh; padding:0; }
+                        }
+                    </style></head>
+                    <body class="text-slate-800">
+                        ${watermarkHTML}
+                        <div id="print-mount">${printAreaHTML}</div>
+                        <script>
+                            const events = ${JSON.stringify(events)};
+                            const subtitle = ${JSON.stringify(currentSubtitle)};
+                            const prefs = ['青森','岩手','秋田','宮城','山形','福島'];
+                            function esc(s){if(s==null)return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+                            function fmt(d){if(!d)return '未定';const x=new Date(d);if(isNaN(x.getTime()))return '未定';return (x.getMonth()+1)+'/'+x.getDate();}
+                            const sh=document.getElementById('print-sub-header-val');
+                            if(subtitle.trim()!=='') sh.innerHTML='『 '+esc(subtitle.trim())+' 』';
+                            prefs.forEach(function(pref){
+                                const pe=events.filter(function(ev){return ev.pref===pref;}).sort(function(a,b){var A=a.date?new Date(a.date).getTime():Infinity;var B=b.date?new Date(b.date).getTime():Infinity;return A-B;});
+                                const lc=document.getElementById('print-'+pref);
+                                if(lc){
+                                    if(pe.length>0){
+                                        lc.innerHTML=pe.map(function(ev){
+                                            var qr=ev.url?'<img src="https://api.qrserver.com/v1/create-qr-code/?size=60x60&data='+encodeURIComponent(ev.url)+'" style="width:28px;height:28px;border-radius:2px;border:1px solid #e2e8f0;margin-left:6px;flex-shrink:0;">':'';
+                                            var ds='['+fmt(ev.date)+']';
+                                            if(ev.important){
+                                                return '<li style="font-weight:800;color:#0f172a;display:flex;justify-content:space-between;align-items:center;padding-right:4px;margin-bottom:3px;"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span style="color:#64748b;font-size:8.5pt;margin-right:4px;">'+ds+'</span><span style="color:#d97706;margin-right:2px;">★</span><u>'+esc(ev.name)+'</u></div>'+qr+'</li>';
+                                            }
+                                            return '<li style="display:flex;justify-content:space-between;align-items:center;padding-right:4px;margin-bottom:3px;"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span style="color:#64748b;font-size:8.5pt;margin-right:4px;">'+ds+'</span><span>'+esc(ev.name)+'</span></div>'+qr+'</li>';
+                                        }).join('');
+                                    } else {
+                                        lc.innerHTML='<li style="list-style:none;color:#94a3b8;font-style:italic;margin-left:-16px;">※予定なし</li>';
+                                    }
+                                }
+                                var cb=document.getElementById('count-'+pref);
+                                if(cb) cb.textContent=pe.length+'件';
+                            });
+                            window.onload=function(){setTimeout(function(){window.print();},350);};
+                        <\/script>
+                    </body></html>`);
+                printWin.document.close();
+            });
+
+            render();
+        });
+    </script>
+</body>
+</html>
